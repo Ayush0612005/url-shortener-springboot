@@ -21,8 +21,9 @@ public class Url {
     @Column(nullable = false, length = 2048)
     private String originalUrl;
 
-    // Null only between the first insert, which gives the id, and the update that sets the code
-    @Column(unique = true)
+    // Null only between the first insert, which gives the id, and the update that sets the code.
+    // Binary collation, because Base62 codes are case-sensitive and MySQL ignores case by default.
+    @Column(unique = true, columnDefinition = "varchar(16) character set utf8mb4 collate utf8mb4_bin")
     private String shortCode;
 
     @Builder.Default

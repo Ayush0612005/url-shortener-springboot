@@ -1,257 +1,94 @@
-# 🔗 URL Shortener API
+# URL Shortener API
 
-A production-inspired URL Shortener REST API built with **Java, Spring Boot, Spring Security, JWT Authentication, Redis, and MySQL**.
+A REST API that turns long URLs into short links. Users register, create links with an optional expiry date, manage
+their own links and see how often each one is used. Built with Spring Boot, MySQL and Redis.
 
-This project allows users to register, authenticate, shorten URLs, manage them, view analytics, and securely redirect users using unique Base62 short codes.
+![Architecture of the URL shortener](screenshots/urlshortenerapi.drawio.png)
 
----
+## What it does
 
-## 🚀 Features
+- **Short links:** each link gets a unique Base62 code, and `GET /{shortCode}` redirects to the original URL.
+- **Expiry:** a link can have an expiry date, which its owner can change later.
+- **Analytics:** click count, last access time and status (active or expired) for each link.
+- **Accounts:** registration and login with JWT. Users can only see and change their own links.
 
-- User Registration & Login
-- JWT Authentication
-- BCrypt Password Encryption
-- URL Shortening using Base62 Encoding
-- URL Redirection
-- URL Expiration Support
-- User-specific URL Management
-- Analytics Dashboard
-    - Click Count
-    - Last Accessed Time
-    - Status (Active / Expired)
-- Redis Caching
-- Global Exception Handling
-- Request Validation
-- Swagger API Documentation
-- Unit Testing with JUnit & Mockito
+## Design notes
 
----
-# 📸 Project Screenshots
+- **Codes cannot collide.** The code is the row's database id in Base62, so no random generation or retry is needed.
+- **Redirects are cached in Redis,** with a 24-hour expiry on the stored URL.
+- **Ownership is checked in the service layer,** so one user cannot delete, extend or inspect another user's link.
+- **Errors have one format.** A global exception handler covers validation, authentication and missing links.
 
-## 🚀 Project Banner
+## Stack
 
-![Banner](./screenshots/urlshortenerapi.drawio.png)
+| Part | Built with |
+| --- | --- |
+| Language and framework | Java 21, Spring Boot 3.5 |
+| Security | Spring Security, JWT (JJWT), BCrypt |
+| Data | MySQL, Spring Data JPA, Hibernate |
+| Cache | Redis |
+| API docs | springdoc-openapi (Swagger UI) |
+| Tests | JUnit 5, Mockito |
 
----
+## API
 
-## 🏠 Swagger UI
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/register` | Create an account |
+| `POST` | `/api/auth/login` | Log in and get a JWT |
+| `POST` | `/api/urls` | Create a short link |
+| `GET` | `/api/urls/my-urls` | List your links |
+| `PUT` | `/api/urls/{id}/expiration` | Change the expiry date |
+| `DELETE` | `/api/urls/{id}` | Delete a link |
+| `GET` | `/api/urls/{id}/analytics` | Clicks, last access and status |
+| `GET` | `/{shortCode}` | Redirect to the original URL |
 
-Interactive API documentation generated using **Swagger OpenAPI**.
+Everything under `/api/urls` needs the header `Authorization: Bearer <token>`.
 
-![Swagger UI](./screenshots/swagger-home.png)
+<details>
+<summary><b>Screenshots</b></summary>
+<br>
 
----
+| Swagger UI | Stored links in MySQL |
+| --- | --- |
+| ![Swagger UI](screenshots/swagger-home.png) | ![Rows of the URL table](screenshots/mysql-urls.png) |
+| **Register** | **Login** |
+| ![Register request](screenshots/register-api.png) | ![Login request](screenshots/login-api.png) |
 
-## 👤 User Registration
+</details>
 
-Create a new account with validation and secure password encryption using BCrypt.
+## Run it locally
 
-![Register API](./screenshots/register-api.png)
-
----
-
-## 🔐 User Authentication
-
-Authenticate users using JWT and receive a secure access token.
-
-![Login API](./screenshots/login-api.png)
-
----
-
-## 🗄 Database (MySQL)
-
-Stored URL records including original URL, Base62 short code, click count, timestamps, expiration date and user ownership.
-
-![MySQL](./screenshots/mysql-urls.png)
-
----
-
-## 🏗 System Architecture
-
-The following diagram illustrates the overall architecture of the application.
-
-- Spring Boot REST API
-- JWT Authentication
-- Redis Cache
-- MySQL Database
-- Base62 URL Generation
-
----
-
-## 🛠 Tech Stack
-
-### Backend
-- Java 21
-- Spring Boot 3
-- Spring Security
-- Spring Data JPA
-- Hibernate
-
-### Database
-- MySQL
-
-### Cache
-- Redis (Memurai)
-
-### Authentication
-- JWT
-- BCrypt
-
-### Documentation
-- Swagger / OpenAPI
-
-### Testing
-- JUnit 5
-- Mockito
-
----
-
-## 📂 Project Structure
-
-```
-src
-├── controller
-├── service
-├── repository
-├── entity
-├── dto
-├── security
-├── exception
-├── redis
-├── util
-└── config
-```
-
----
-
-## 🔐 Authentication
-
-Protected APIs require a JWT token.
-
-```
-Authorization: Bearer <your-jwt-token>
-```
-
----
-
-## 📌 API Endpoints
-
-### Authentication
-
-| Method | Endpoint |
-|---------|----------|
-| POST | /api/auth/register |
-| POST | /api/auth/login |
-
-### URL Management
-
-| Method | Endpoint |
-|---------|----------|
-| POST | /api/urls |
-| GET | /api/urls/my-urls |
-| PUT | /api/urls/{id}/expiration |
-| DELETE | /api/urls/{id} |
-| GET | /api/urls/{id}/analytics |
-
-### Redirect
-
-| Method | Endpoint |
-|---------|----------|
-| GET | /{shortCode} |
-
----
-
-## ⚡ Redis Cache
-
-This project uses Redis to cache URL mappings, reducing database lookups and improving redirect performance.
-
-Cache Strategy:
-- Check Redis first
-- If cache miss → Query MySQL
-- Store result in Redis
-- Return URL
-
----
-
-## 📊 Analytics
-
-Each shortened URL tracks:
-
-- Total Click Count
-- Creation Date
-- Expiration Date
-- Last Accessed Time
-- Current Status
-
----
-
-## 📖 Swagger Documentation
-
-After starting the application:
-
-```
-http://localhost:8080/swagger-ui/index.html
-```
-
----
-
-## ⚙️ Running the Project
-
-### Clone
+You need JDK 21, MySQL, and Redis on `localhost:6379`.
 
 ```bash
 git clone https://github.com/Ayush0612005/url-shortener-springboot.git
+cd url-shortener-springboot
+mysql -u root -p -e "CREATE DATABASE url_shortener"
 ```
 
-### Configure
-
-Set these environment variables. No credentials are stored in the repository.
+Set these environment variables:
 
 | Variable | Value |
 | --- | --- |
-| `DB_USERNAME` | MySQL user (default `root`) |
-| `DB_PASSWORD` | MySQL password |
-| `JWT_SECRET` | Base64-encoded key of at least 32 bytes, e.g. `openssl rand -base64 48` |
-
-Redis is expected on `localhost:6379`; change it in `application.properties`.
-
-### Run
+| `DB_USERNAME`, `DB_PASSWORD` | your MySQL login (the user defaults to `root`) |
+| `JWT_SECRET` | a Base64-encoded key of at least 32 bytes, for example from `openssl rand -base64 48` |
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run          # Windows: .\mvnw.cmd spring-boot:run
 ```
 
----
+Swagger UI is then at <http://localhost:8080/swagger-ui/index.html>.
 
-## 📸 Screenshots
+## Tests
 
-- Swagger UI
-- Postman Testing
-- MySQL Database
-- Redis CLI
+```bash
+./mvnw test
+```
 
-(Add screenshots here)
+Unit tests cover registration, login and link ownership. One test starts the whole application, so MySQL must be
+running and the variables above must be set.
 
----
+## License
 
-## 🔮 Future Improvements
-
-- Custom aliases
-- QR Code generation
-- Rate Limiting
-- Docker support
-- URL statistics dashboard
-- Scheduled cleanup of expired URLs
-
----
-
-## 👨‍💻 Author
-
-**Ayush Kulshreshtha**
-
-- GitHub: https://github.com/Ayush0612005
-- LinkedIn: https://www.linkedin.com/in/ayush-kulshreshtha-0066661b9
-
----
-
-⭐ If you found this project useful, consider giving it a star.
+[MIT](LICENSE)

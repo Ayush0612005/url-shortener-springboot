@@ -205,17 +205,15 @@ git clone https://github.com/Ayush0612005/url-shortener-springboot.git
 
 ### Configure
 
-Update:
+Set these environment variables. No credentials are stored in the repository.
 
-```
-application.properties
-```
+| Variable | Value |
+| --- | --- |
+| `DB_USERNAME` | MySQL user (default `root`) |
+| `DB_PASSWORD` | MySQL password |
+| `JWT_SECRET` | Base64-encoded key of at least 32 bytes, e.g. `openssl rand -base64 48` |
 
-with your:
-
-- MySQL credentials
-- JWT secret
-- Redis configuration
+Redis is expected on `localhost:6379`; change it in `application.properties`.
 
 ### Run
 

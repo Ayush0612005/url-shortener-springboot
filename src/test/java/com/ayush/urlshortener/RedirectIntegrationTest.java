@@ -104,6 +104,23 @@ class RedirectIntegrationTest {
         mvc.perform(get("/api/urls/my-urls")).andExpect(status().is4xxClientError());
     }
 
+    // Codes are case-sensitive, so ids 10 ("A") and 36 ("a") must not clash
+    @Test
+    void codesThatDifferOnlyInCaseAreSeparateLinks() throws Exception {
+        for (int i = 0; i < 60; i++) {
+            String target = TARGET + "/" + i;
+            String body = mvc.perform(post("/api/urls")
+                            .header("Authorization", token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"originalUrl\": \"" + target + "\"}"))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString();
+
+            String code = JsonPath.read(body, "$.shortCode");
+            mvc.perform(get("/{code}", code)).andExpect(redirectedUrl(target));
+        }
+    }
+
     private void openLink() throws Exception {
         mvc.perform(get("/{code}", shortCode))
                 .andExpect(status().isFound())

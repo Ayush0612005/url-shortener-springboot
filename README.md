@@ -1,5 +1,7 @@
 # URL Shortener API
 
+[![ci](https://github.com/Ayush0612005/url-shortener-springboot/actions/workflows/ci.yml/badge.svg)](https://github.com/Ayush0612005/url-shortener-springboot/actions/workflows/ci.yml)
+
 A REST API that turns long URLs into short links. Users register, create links with an optional expiry date, manage
 their own links and see how often each one is used. Built with Spring Boot, MySQL and Redis.
 
@@ -15,7 +17,9 @@ their own links and see how often each one is used. Built with Spring Boot, MySQ
 ## Design notes
 
 - **Codes cannot collide.** The code is the row's database id in Base62, so no random generation or retry is needed.
-- **Redirects are cached in Redis,** with a 24-hour expiry on the stored URL.
+- **Redirects are cached in Redis** for 24 hours, so a cached link skips the lookup in MySQL.
+- **Clicks are counted with one atomic update** on every redirect, cached or not. The same update checks expiry, so an
+  expired or deleted link stops working at once and parallel clicks are not lost.
 - **Ownership is checked in the service layer,** so one user cannot delete, extend or inspect another user's link.
 - **Errors have one format.** A global exception handler covers validation, authentication and missing links.
 
@@ -86,8 +90,8 @@ Swagger UI is then at <http://localhost:8080/swagger-ui/index.html>.
 ./mvnw test
 ```
 
-Unit tests cover registration, login and link ownership. One test starts the whole application, so MySQL must be
-running and the variables above must be set.
+Unit tests cover registration, login and link ownership. Integration tests open links as an anonymous visitor and check
+click counts, expiry and deletion on real MySQL and Redis, so both must be running. CI runs them on every push.
 
 ## License
 

@@ -21,7 +21,8 @@ public class Url {
     @Column(nullable = false, length = 2048)
     private String originalUrl;
 
-    @Column(nullable = false, unique = true)
+    // Null only between the first insert, which gives the id, and the update that sets the code
+    @Column(unique = true)
     private String shortCode;
 
     @Builder.Default

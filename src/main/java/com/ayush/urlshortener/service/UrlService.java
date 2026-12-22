@@ -16,8 +16,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.cache.annotation.Cacheable;
-
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -60,42 +58,35 @@ public class UrlService {
         return mapToResponse(url);
 
     }
-    @Cacheable(value = "urls", key = "#shortCode")
+
     public String getOriginalUrl(String shortCode) {
 
-        // Check Redis first
-        String cachedUrl = redisService.getOriginalUrl(shortCode);
+        // Runs on every redirect, so clicks and expiry stay correct for cached links too
+        if (urlRepository.recordClick(shortCode, LocalDateTime.now()) == 0) {
+            redisService.delete(shortCode);
 
-        // Fetch entity from database for analytics
-        Url url = urlRepository.findByShortCode(shortCode)
-                .orElseThrow(() ->
-                        new UrlNotFoundException("Short URL not found"));
-
-        // Check expiration
-        if (url.getExpiresAt() != null &&
-                url.getExpiresAt().isBefore(LocalDateTime.now())) {
-
-            throw new UrlNotFoundException("URL has expired");
+            throw new UrlNotFoundException(
+                    urlRepository.existsByShortCode(shortCode)
+                            ? "URL has expired"
+                            : "Short URL not found");
         }
 
-        // Always update analytics
-        url.setClickCount(url.getClickCount() + 1);
-        url.setLastAccessedAt(LocalDateTime.now());
-
-        urlRepository.save(url);
-
         // Cache hit
+        String cachedUrl = redisService.getOriginalUrl(shortCode);
+
         if (cachedUrl != null) {
             return cachedUrl;
         }
 
         // Cache miss
-        redisService.saveOriginalUrl(
-                shortCode,
-                url.getOriginalUrl()
-        );
+        String originalUrl = urlRepository.findByShortCode(shortCode)
+                .orElseThrow(() ->
+                        new UrlNotFoundException("Short URL not found"))
+                .getOriginalUrl();
 
-        return url.getOriginalUrl();
+        redisService.saveOriginalUrl(shortCode, originalUrl);
+
+        return originalUrl;
     }
 
     public List<UrlResponse> getMyUrls() {
